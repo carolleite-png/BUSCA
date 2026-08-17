@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta de Parceiros Ativos</title>
+<style>
+  :root{
+    --magenta: #C026D3;
+    --purple-dark: #3B0764;
+    --purple-btn: #7E22CE;
+    --purple-btn-hover: #6B21A8;
+    --card-bg: #F7F7FA;
+    --border: #E4E4EA;
+    --text-muted: #8A8A98;
+    --text-body: #4B4B57;
+    --success: #16A34A;
+    --success-bg: #EEFCF3;
+    --danger: #DC2626;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:#fff;
+    color: var(--text-body);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  /* Header alinhado à esquerda no topo da tela */
+  .header-top {
+    width: 100%;
+    max-width: 1300px;
+    padding: 20px 40px 0 40px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .brand-logo {
+    max-width: 120px;
+    height: auto;
+    display: block;
+  }
+
+  .wrap{
+    width: 100%;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 20px 40px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 40px;
+    align-items: center;
+  }
+  @media (max-width: 990px){
+    .wrap{ grid-template-columns: 1fr; padding: 20px; }
+    .header-top { padding: 20px 20px 0 20px; }
+    body { display: block; }
+  }
+  .left{ padding-top: 0px; }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:13px; font-weight:600; letter-spacing:.04em;
+    color: var(--magenta); text-transform:uppercase;
+    margin-bottom:12px;
+  }
+  .eyebrow::before{
+    content:""; width:6px; height:6px; border-radius:50%;
+    background: var(--magenta); display:inline-block;
+  }
+  h1{
+    font-size: 44px;
+    line-height:1.1;
+    font-weight:800;
+    letter-spacing:-0.02em;
+  }
+  h1 .grad{
+    background: linear-gradient(90deg, var(--magenta), var(--purple-dark));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    display: block;
+  }
+  .sub{
+    margin-top:14px;
+    font-size:16px;
+    color: var(--text-muted);
+    max-width: 440px;
+    line-height:1.5;
+  }
+
+  /* Card da busca */
+  .card{
+    background: var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:24px;
+    padding: 24px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+  }
+  
+  .card-container {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .filters-grid{
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+  @media (max-width: 520px){ .filters-grid{ grid-template-columns: 1fr; gap: 10px; } }
+
+  .field{ position:relative; width: 100%; }
+  .field label{
+    display:block; font-size:11px; font-weight:700; color: var(--purple-btn);
+    margin-bottom:4px; text-transform: uppercase; letter-spacing: .02em;
+    text-align: center;
+  }
+  .field input, .field select{
+    width:100%;
+    padding: 10px 12px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:#fff;
+    font-size:13px;
+    color:#222;
+    outline:none;
+    text-align: center;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field select { text-align-last: center; }
+  .field input::placeholder{ color:#9a9aa5; }
+  .field input:focus, .field select:focus{
+    border-color: var(--purple-btn);
+    box-shadow: 0 0 0 3px rgba(126,34,206,0.12);
+  }
+
+  .results-count{
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    text-align: right;
+    width: 100%;
+  }
+
+  /* Lista de parceiros com scroll interno suave */
+  .results-list{
+    width: 100%;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+  }
+
+  .partner-card{
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    transition: border-color .15s, transform .1s;
+  }
+  .partner-card:hover{
+    border-color: var(--magenta);
+    transform: translateY(-1px);
+  }
+  .partner-details h3{
+    font-size: 14px;
+    font-weight: 800;
+    color: #18181f;
+    margin-bottom: 3px;
+  }
+  .partner-details p{
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .partner-details p span{
+    color: var(--purple-btn);
+    font-weight: 600;
+  }
+  .partner-contact{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 140px;
+  }
+  .badge-active{
+    background: var(--success-bg);
+    color: var(--success);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid #BBF0D0;
+    white-space: nowrap;
+  }
+  .contact-btn{
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple-btn);
+    text-decoration: none;
+    background: var(--card-bg);
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .contact-btn:hover{ background: #ede7f6; }
+
+  .empty-msg{
+    text-align: center;
+    padding: 30px 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Topo da tela com a logo menor e alinhada à esquerda -->
+<header class="header-top">
+  <img src="https://eadplataforma.com/assets/logo-ead-header.png" alt="EAD Plataforma" class="brand-logo">
+</header>
+
+<div class="wrap">
+  <div class="left">
+    <span class="eyebrow">Rede Credenciada</span>
+    <h1>
+      <span class="grad">Consulte</span>
+      Nossos Parceiros
+    </h1>
+    <p class="sub">Localize rapidamente empresas parceiras ativas em nosso ecossistema buscando por nome ou filtrando por nicho de atuação.</p>
+  </div>
+
+  <div class="right">
+    <div class="card">
+      <div class="card-container">
+
+        <div class="filters-grid">
+          <div class="field">
+            <label>Buscar por Nome</label>
+            <input type="text" id="nameFilter" placeholder="Digite o nome do parceiro...">
+          </div>
+          <div class="field">
+            <label>Filtrar por Nicho</label>
+            <select id="nicheFilter">
+              <option value="TODOS">Todos os Nichos</option>
+              <option value="AGENCIA">Agências de Marketing & Mídia</option>
+              <option value="TECNOLOGIA">Tecnologia, TI & Softwares</option>
+              <option value="CONSULTORIA">Consultorias & Mentorias</option>
+              <option value="EDUCACAO">Cursos & Treinamentos</option>
+              <option value="CONTEUDO">Design, Vídeo & Conteúdo</option>
+              <option value="OUTROS">Outros Serviços</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-count" id="resultsCount">Carregando parceiros...</div>
+
+        <div class="results-list" id="resultsList">
+          <!-- Resultados dinâmicos -->
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Lista completa com todos os parceiros válidos cadastrados
+const rawPartners = [
+  { "nome": "FOCUS CONSULTORIA, TREINAMENTO E AUDITORIA", "email": "eduardo@focusct.com.br", "tel": "(61) 998519001", "seg": "Consultoria e Treinamento" },
+  { "nome": "PRIME BAG LTDA", "email": "vendas@cequinelbolsas.com.br", "tel": "(41)98518-9151", "seg": "Fabricante de brindes" },
+  { "nome": "MASTERADS AI COMUNICACAO E MARKETIN...", "email": "contato@masteradsai.online", "tel": "(21) 97190-2259", "seg": "Agência de Marketing" },
+  { "nome": "33.420.805 LUIZ FERNANDO DOS SANTOS", "email": "proviezconsultoria@gmail.com", "tel": "(11) 97682-9636", "seg": "Agência de Marketing" },
+  { "nome": "IMPULSIONE AGENCIA DE PUBLICIDADE L...", "email": "comercial@impulsioneagencia.com.br", "tel": "(47) 8915-8663", "seg": "Agência de Marketing" },
+  { "nome": "GR8MIDIA MARKETING E GESTAO EMPRESA...", "email": "mburgos@grupogr8midia.com.br", "tel": "(13) 99721-7975", "seg": "Implemento Universidades Corporativas" },
+  { "nome": "RAPHAEL MOREIRA TERRAS 39381938830", "email": "terrasrapha@gmail.com", "tel": "(11) 94717-7541", "seg": "Produção de conteúdos" },
+  { "nome": "CONTEUDO MARKETING E TREINAMENTOS L...", "email": "guilherme@conteudoedu.com.br", "tel": "(62) 98257-9897", "seg": "Produção de conteúdos" },
+  { "nome": "FREIRE SERVICOS E TECNOLOGIA LTDA", "email": "robertofreires@gmail.com", "tel": "(43) 3463-1228", "seg": "Criação de curso" },
+  { "nome": "DRIVA TECNOLOGIA LTDA", "email": "jon.vianna@driva.com.br", "tel": "(41) 99208-3452", "seg": "Mapear lead" },
+  { "nome": "CARTWAVE INSTITUICAO DE PAGAMENTO L...", "email": "adryel@checkoutcartwave.com.br", "tel": "", "seg": "Gestão de pagamento" },
+  { "nome": "G9 INTELIGENCIA DE NEGOCIOS LTDA", "email": "giovanna.talo@agenciakmc.com.br", "tel": "(11) 99573-1111", "seg": "Agência de Marketing" },
+  { "nome": "USINARIA EDUCACIONAL E CONSULTORIA ...", "email": "confederatioadm@gmail.com", "tel": "(19) 98765-8400", "seg": "Trilha de cons. financeiro" },
+  { "nome": "CRESCERE TREINAMENTOS LTDA", "email": "crescere.treinamentos@outlook.com", "tel": "(11) 97699-4248", "seg": "Mentorias e palestras" },
+  { "nome": "SETTI SISTEMAS LTDA", "email": "comercial@setti.com.br", "tel": "(47) 9964-00075", "seg": "Gestão educacional e empresarial" },
+  { "nome": "HINT CONSULTORIA EMPRESARIAL LTDA", "email": "alyne@hintbr.com", "tel": "(11) 99906-6447", "seg": "Consultoria Empresarial" },
+  { "nome": "FUTURO VM GLOBAL LTDA", "email": "vmglobalcapital@gmail.com", "tel": "(11) 99964-4402", "seg": "Consultoria Empresarial" },
+  { "nome": "EVANDRO LUIS SILVA ME", "email": "evandro.fas@gmail.com", "tel": "(19) 97113-8100", "seg": "Impleme. de sist. em PMEs" },
+  { "nome": "ROBERTO UENO CONSULTORIA", "email": "robertofisica.ueno@gmail.com", "tel": "(11) 98414-8687", "seg": "Consultoria e capacitação" },
+  { "nome": "CREARE PROJETOS LTDA", "email": "contato@creareprojetos.com.br", "tel": "(12) 99778-8265", "seg": "Consultoria e capacitação" },
+  { "nome": "LUX FABRICA DE CONTEÚDO", "email": "marcus@fabricalux.com.br", "tel": "(51) 99980-4335", "seg": "Consultoria e gestão" },
+  { "nome": "DANIEL DE FARIAS GONZAGA", "email": "danielfarias28@gmail.com", "tel": "(85) 98613-3368", "seg": "Agência de Marketing" },
+  { "nome": "LUAN VICTOR VIANA CARNEIRO", "email": "luanvictorcoowork@gmail.com", "tel": "(61) 99649-3243", "seg": "Workshops online" },
+  { "nome": "ALIARE SOLUÇÕES EMPRESARIAIS LTDA...", "email": "crislaine@aliare.com.br", "tel": "(47) 98422-4561", "seg": "Consultoria e mentoria" },
+  { "nome": "HYGOR LORENCATO DA CONCEICAO", "email": "hygorlc92@gmail.com", "tel": "(51)99587-6544", "seg": "TI com venda" },
+  { "nome": "SC ALMEIDA LTDA", "email": "camila.gomes@simbioseventures.com", "tel": "(11) 93088-2478", "seg": "TI" },
+  { "nome": "DANIEL MALTEZ PORTELLA", "email": "daniel.portella@polybras.eng.br", "tel": "(21) 98202-9635", "seg": "Suporte" },
+  { "nome": "DIGITAL MANAGER GURU", "email": "aline@digitalmanager.guru", "tel": "(351) 965965351", "seg": "consultoria e mentoria" },
+  { "nome": "INFORWARD RG SERVIÇOS DE INFORMÁT...", "email": "rodrigo@fwdcomputers.com", "tel": "(21) 99887-6623", "seg": "TI" },
+  { "nome": "FERNANDA CIBELE FONSECA NORMANDIA S...", "email": "mktdigitalexpress@gmail.com", "tel": "(11) 94965-0079", "seg": "Agência de Marketing" },
+  { "nome": "JESSICA TERRA DOS SANTOS SILVA", "email": "jessicaterra16@gmail.com", "tel": "(21) 99761-2256", "seg": "Consultoria Empresarial" },
+  { "nome": "ASSOCIAÇÃO CONEXÃO VIVER SERVIND...", "email": "dnacursosetreinamentos@gmail.com", "tel": "(21) 96707-3075", "seg": "cursos e treinamentos" },
+  { "nome": "ONOMA SISTEMAS DE GESTÃO LTDA", "email": "diretoria@onoma.com.br", "tel": "(19) 98883-3146", "seg": "Consultoria Empresarial" },
+  { "nome": "AGENCIA ALAVANCA MARKETING ESTRATEG...", "email": "contato@agenciaalavanca.com.br", "tel": "(47)98426-5512", "seg": "Agência de Marketing" },
+  { "nome": "CONSULTORIA EMPRESARIAL COSTA & MAC...", "email": "franciscobeniciomacedo@outlook.com", "tel": "(27) 99257-9883", "seg": "Consultoria Empresarial" },
+  { "nome": "VICTOR CONSULTORIA E ASSESSORIA EM ...", "email": "amaro.coutinho@yahoo.com.br", "tel": "(22)98122-6020", "seg": "Desenvolvimento de software" },
+  { "nome": "RIBEIRO REPRESENTAÇÕES", "email": "ribeirorepresentacoes.brasil@gmail.com", "tel": "(69)99927-2634", "seg": "Representante de Vendas" },
+  { "nome": "MARKETING DIGITAL PROFESSOR EDILSON", "email": "edilson.cepsaude@gmail.com", "tel": "(61) 98169-1515", "seg": "Gestão de Projetos" },
+  { "nome": "JAMES SANTOS PINHA 08994175741", "email": "jsantos@adndigital.com.br", "tel": "(21)98549-3007", "seg": "Consultoria e mentoria" },
+  { "nome": "PROAD DIGITAL LTDA", "email": "pedro@proad.etc.br", "tel": "(16) 99600-2209", "seg": "Agência de Marketing" },
+  { "nome": "MARCELO RODRIGO DOS SANTOS", "email": "stdesenvolvimentoprofissional@gmail.com", "tel": "(13)98233-2062", "seg": "Treinamento e consultoria nicho" },
+  { "nome": "MATEUS VINÍCIUS MONTEIRO SILVA", "email": "mvmstiuberaba@outlook.com.br", "tel": "(34) 3071-1659", "seg": "TI" },
+  { "nome": "PRO42 EDITORA, CURSOS E TREINAMENTO...", "email": "bastos@pro42.com.br", "tel": "(82) 99823-7000", "seg": "Treinamentos e cursos" },
+  { "nome": "CONSULTORIA JS DATA COMPLIANCE LTDA...", "email": "souza@consultoriajs.com.br", "tel": "(79) 99644-3580", "seg": "Consultoria e mentoria" },
+  { "nome": "JP RODRIGUES", "email": "projetosaberbl3@gmail.com", "tel": "(12) 99233-5323", "seg": "Treinamento e consultoria nicho" },
+  { "nome": "NEURON EDTECH", "email": "neuron@neuronedtech.com", "tel": "(91) 99638-7878", "seg": "Soluções personalizadas" },
+  { "nome": "MCP TREINAMENTOS", "email": "carinepereira1505@gmail.com", "tel": "(51) 98139-6249", "seg": "Cursos, treinamento" },
+  { "nome": "MARCELO JOSE BARBOSA RODRIGUES DE L...", "email": "marcelobr_im@hotmail.com", "tel": "(84) 99127-0763", "seg": "Consultoria e mentoria" },
+  { "nome": "AMPLITUDE MARKETING DIGITAL LTDA", "email": "mauricio@amplitudeads.com.br", "tel": "(71) 99165-8691", "seg": "Consultoria e Assessoria" },
+  { "nome": "33 DIGITAL MARKETING BRASIL LTDA", "email": "contato@patestudio.com.br", "tel": "(11) 96331-9779", "seg": "Agência de Marketing" },
+  { "nome": "DIEGO RODRIGO DOMICIO BORBA MARKETI...", "email": "diego@virtualiti.com.br", "tel": "(41) 98426-5093", "seg": "Agência de Marketing" },
+  { "nome": "QUEMAIS COMUNICACAO LTDA", "email": "karen@redeparcerias.com.br", "tel": "(21) 99269-8586", "seg": "Consultoria e Assessoria" },
+  { "nome": "VOLTK TECNOLOGIA LTDA", "email": "voltkbr@gmail.com", "tel": "(11) 99623-1777", "seg": "Software de criação" },
+  { "nome": "NOVIAPP MOBILE APPS LTDA", "email": "noecramos@gmail.com", "tel": "(81) 99551-5777", "seg": "empresa de tecnologia" },
+  { "nome": "33.161.012 ICARO HEBLING RIBEIRO", "email": "icaro@simplifique.net.br", "tel": "(19) 3557-9840", "seg": "Certificados" },
+  { "nome": "COLECTA DIGITAL LTDA", "email": "contato@colectadigital.com.br", "tel": "(19) 99916-0514", "seg": "Desenvolvimento e criação" },
+  { "nome": "CADAVEICULO SISTEMAS LTDA", "email": "studymaps@hotmail.com", "tel": "(41) 98880-1299", "seg": "newsletter diária" },
+  { "nome": "AQUELA CAIXA SERVICOS DE ENSINO LTD...", "email": "rodrigo@aquelacaixa.com.br", "tel": "(31) 2123-0000", "seg": "Agência de Marketing" },
+  { "nome": "IR TECNOLOGIA E SOLUCOES EM TI EIRE...", "email": "admin@ird2.com.br", "tel": "(31) 99394-3989", "seg": "Agência de Marketing" },
+  { "nome": "RAFAEL GIOVANI TEDESCHI", "email": "tedeschi.rafael@hotmail.com", "tel": "(11) 96117-5327", "seg": "Estratégia e Consultoria" },
+  { "nome": "EDUARDO RIBEIRO BENEZAR 80530354268", "email": "queroter.com@gmail.com", "tel": "(92) 99377-8836", "seg": "Cursos online e infoprodutos." },
+  { "nome": "LAYS DA SILVA AMARO", "email": "mktlaysamaro@gmail.com", "tel": "(83) 99110-6739", "seg": "Agência de Marketing" },
+  { "nome": "VAGNER FERNANDES DAVID", "email": "contato@pridecommerce.com.br", "tel": "(18) 98120-1386", "seg": "Consultoria especializada" },
+  { "nome": "JOSELITO BESSA DO SACRAMENTO 010.24...", "email": "levesthecdigital@gmail.com", "tel": "(61) 99649-0547", "seg": "Cursos online" },
+  { "nome": "GUILHERME RAMOS 41773278835", "email": "rramosgui@gmail.com", "tel": "(14) 99106-2028", "seg": "Audiovisual, para criação" },
+  { "nome": "KAREN MICHELE SILVA LEITE 335334298...", "email": "gabriel@maggiodigital.com.br", "tel": "(19) 98318-9498", "seg": "-" },
+  { "nome": "F H CARDOSO SERVICO DE APOIO ADMINI...", "email": "coinkfhc@gmail.com", "tel": "(43) 99646-7695", "seg": "Web Designers" },
+  { "nome": "49817775 MARCELO RABELLO DESTRI", "email": "marcelordestri@gmail.com", "tel": "(21) 97188-4576", "seg": "Audiovisual" },
+  { "nome": "EASY ADS DIGITAL LTDA", "email": "adm@easyadsdigital.com.br", "tel": "(48) 99673-2511", "seg": "Agência de Marketing" },
+  { "nome": "FOCUS DIGITAL MEI", "email": "argeiltonsantos@gmail.com", "tel": "(27) 98848-9081", "seg": "Lançamento digital" },
+  { "nome": "NOTAZZ GESTÃO FISCAL E LOGÍSTICA ...", "email": "mkt@notazz.com", "tel": "(37) 99981-7657", "seg": "notas fiscais" },
+  { "nome": "W. SOARES OLIVEIRA SPOLIDORO CONSUL...", "email": "falecom@ziiz.com.br", "tel": "(21) 99086-9200", "seg": "Consultoria especializada" },
+  { "nome": "GRUPO N6X", "email": "eusoufernandosoff@gmail.com", "tel": "(11) 97340-9494", "seg": "Agência de Marketing" },
+  { "nome": "NOVO TEMPO CONSULTORIA E SOLUCOES L...", "email": "pouciano1@gmail.com", "tel": "(65) 99306-1607", "seg": "Representante comercial" },
+  { "nome": "SOTERIA SOLUCOES INTEGRADAS LTDA", "email": "andre.aguiar@soteria.so", "tel": "(44) 98812-6885", "seg": "gestão" },
+  { "nome": "EUTTOPIA MARKETING PROMOCIONAL LTDA", "email": "comercial@clicksoft.com.br", "tel": "(21) 97905-1025", "seg": "Agência de Marketing" },
+  { "nome": "44.632.261 LUCIANO MENON", "email": "luciano.menon@x-mac.app", "tel": "(15) 97406-6014", "seg": "Venda e consultoria" },
+  { "nome": "INTELIGENCIAONLINE", "email": "maristela425@gmail.com", "tel": "(21) 98117-4288", "seg": "TI" },
+  { "nome": "RHEIS CONSULTING", "email": "rheis@rheis.com.br", "tel": "(28) 98805-2463", "seg": "Curadoria" },
+  { "nome": "V4 COMPANY S.A.", "email": "pedro.garcia@v4company.com", "tel": "(95) 99163-7887", "seg": "Agência de Marketing" },
+  { "nome": "SCALEUP TECNOLOGIA LTDA", "email": "frederico@scaleup.com", "tel": "(11) 99936-0066", "seg": "Gera videos curtos" },
+  { "nome": "RIBEIRO E JACINTO LTDA.", "email": "contato@cgdw.com", "tel": "(41) 99671-5701", "seg": "Agência de Marketing" },
+  { "nome": "ZENGOLANDIA SERVIÇOS GRÁFICOS", "email": "claudiomarsp@gmail.com", "tel": "(11) 99603-9901", "seg": "Criação" },
+  { "nome": "MARIANA REGINA", "email": "marianaferreiratt@gmail.com", "tel": "(19) 99883-3592", "seg": "Criação de artes" },
+  { "nome": "BÁRBARA SCARLETT DO CARMO FERREIRA...", "email": "scarlettmkt@gmail.com", "tel": "(31) 99136-9096", "seg": "Soluções digitais" },
+  { "nome": "AC SERVICOS E SOLUCOES DIGITAIS", "email": "lincolnotoni@gmail.com", "tel": "(21) 92014-9410", "seg": "Sem informação" },
+  { "nome": "AUGUSTO CESAR FELIPE DA SILVA 51222...", "email": "augusto.cesar.felipe@hotmail.com", "tel": "(91) 98358-8506", "seg": "(91) 98358-8506" },
+  { "nome": "LK MIYASE NEGOCIOS DIGITAIS - LTDA", "email": "contato@v3aceleradora.com.br", "tel": "(12) 99679-7523", "seg": "Estratégia e Consultoria" },
+  { "nome": "VIA X CRIACOES E PRODUCOES LTDA", "email": "vinicius@viax.com.br", "tel": "(75) 98834-5892", "seg": "Estratégia e Consultoria" },
+  { "nome": "SPES - SOCIEDADE PARAIBANA DE EDUCA...", "email": "alcimrborges@gmail.com", "tel": "(86) 99915-7331", "seg": "Somos professores" },
+  { "nome": "JOSE OSVALDO MARTINS DA SILVA", "email": "oseucoach.jo@gmail.com", "tel": "(87) 99668-1818", "seg": "Coach Integral" },
+  { "nome": "AP NUCCI COMERCIO E SERVICOS LTDA", "email": "andrian@gooformance.com.br", "tel": "(19) 99368-3141", "seg": "Agência de Marketing" },
+  { "nome": "SCOPO NEGOCIOS EM CONSULTORIA, TREI...", "email": "contato@scoponegocios.com.br", "tel": "(51) 99305-0746", "seg": "Consultoria" },
+  { "nome": "RODOLFO PINHEIRO MORAIS IZIDORO", "email": "rodolfo.izidoro@vadestudo.com.br", "tel": "(21) 99366-6710", "seg": "Treinamentos de administração" },
+  { "nome": "LIGADO NA NET SOLUÇÕES DIGITAIS L...", "email": "arpccb@gmail.com", "tel": "(11) 95431-9400", "seg": "Desenvolvimento de Sites" },
+  { "nome": "LLC TECNOLOGY DISTRIBUTION LTDA", "email": "pedro@jivosite.com", "tel": "(73) 98152-3000", "seg": "Multiatendimento" },
+  { "nome": "BERNARDO DA SILVA MOURTHÉ MATOSO", "email": "bernardomatoso@yahoo.com.br", "tel": "(31) 98942-3993", "seg": "Gestão" },
+  { "nome": "CLICK CURSOS E CAPACITAÇÕES", "email": "daniloenfermeiro27@hotmail.com", "tel": "(91) 99835-5942", "seg": "Cursos e Qualificações" },
+  { "nome": "E.K ON", "email": "amandacontact21@gmail.com", "tel": "(31) 99725-5577", "seg": "Gestão Empresarial" },
+  { "nome": "BOUTIQUE RH CONSULTORIA E TECNOLOGI...", "email": "ricardo.villares@boutiquerh.com.br", "tel": "(11) 98227-0023", "seg": "Sistemas de RH" },
+  { "nome": "MARÍLIA LUARA PJ", "email": "marilialuara@gmail.com", "tel": "(82) 98101-2931", "seg": "Mídia para empresas" },
+  { "nome": "DP PARTICIPACOES E SERVICOS LTDA", "email": "danielpoltronieri@live.com", "tel": "(27) 99648-4980", "seg": "Desenvolvimento de site" },
+  { "nome": "CONSERVSOLAR", "email": "rodrigoguilhermogarcia@gmail.com", "tel": "(11) 97300-0840", "seg": "Instituto Educacional" },
+  { "nome": "COMMTECH TECNOLOGIAS DA COMUNICACAO...", "email": "daniel@commtech.com.br", "tel": "(12) 98145-8789", "seg": "Consultoria em TI" },
+  { "nome": "JOSE JUSTINO DA SILVA FILHO", "email": "josejustinos@gmail.com", "tel": "(19) 99182-9738", "seg": "Produção de conteúdos" },
+  { "nome": "VICTOR ANGELO DA SILVA MOTTA JR", "email": "victormotta@putzbrasil.com.br", "tel": "(61) 98211-7877", "seg": "Agência de Marketing" },
+  { "nome": "ND DIGITAL BUSINESS", "email": "nddigitalbusiness@gmail.com", "tel": "(62) 99448-4199", "seg": "Agência de Marketing" },
+  { "nome": "AGENCIA MMF", "email": "gustavo.araujo@agenciammf.com.br", "tel": "(14) 99651-2832", "seg": "Agência de Marketing" },
+  { "nome": "EMERSON ROCA DE BRITO", "email": "emersonbritoms@gmail.com", "tel": "(67) 99114-7996", "seg": "Agência de Marketing" },
+  { "nome": "CEMED MEDICINA DIAGNÓSTICA LTDA", "email": "cemed@cemed.med.br", "tel": "(79) 98803-0356", "seg": "Treinamento corporativo" },
+  { "nome": "PHR PRESTADORA DE SERVICOS FISICO E...", "email": "contato@phrservicosautonomos.com", "tel": "(67)998916617", "seg": "Consultor agrícola" },
+  { "nome": "CENTRO NACIONAL DE QUALIFICACÃO PR...", "email": "contato@cnqp.com.br", "tel": "(92) 98468-6729", "seg": "Serviços educacionais" },
+  { "nome": "MILTON DO CARMO JUNIOR", "email": "miltonjrcontabilidade@gmail.com", "tel": "(63) 99966-8542", "seg": "Consultor educacional" },
+  { "nome": "EVERSYS TECNOLOGIA E SERVICOS EM IN...", "email": "nnakam@gmail.com", "tel": "(11) 98511-9933", "seg": "CRM e Marketing" },
+  { "nome": "MED CINE EDITORA E FILMAGENS LTDA M...", "email": "rafael@medicinecursos.com.br", "tel": "(11) 97334-5150", "seg": "Medicina" },
+  { "nome": "ARCASOFT SERVICOS E COMERCIO DE INF...", "email": "lucas.germano@arcasoft.com.br", "tel": "(11) 99209-9563", "seg": "Software para empresas" },
+  { "nome": "MD HEALTH SERVICOS MULTIDISCIPLINAR...", "email": "henrique.marques@mdhealth.com.br", "tel": "(11) 98338-4060", "seg": "Serviços para Farma e Medical" },
+  { "nome": "ADALBERTO ALVES DOS SANTOS", "email": "adalberto-alves2016@bol.com.br", "tel": "(21) 97446-6156", "seg": "Empresa de vendas" },
+  { "nome": "AROEIRA CRIATIVA MARKETING", "email": "helio7sr@gmail.com", "tel": "(11) 99740-9151", "seg": "Agência de Marketing" },
+  { "nome": "VINÍCIUS XAVIER FOTOGRAFIA", "email": "vcxavier58@gmail.com", "tel": "(35) 99877-2625", "seg": "Designer Grafico e Fotografo" },
+  { "nome": "MARCELO FRANCINI", "email": "publik.diretoria@gmail.com", "tel": "(11) 91299-1746", "seg": "Criação e edição" },
+  { "nome": "FOFONKA PUBLICIDADE", "email": "publicidade@fofonka.com.br", "tel": "(51) 98306-3596", "seg": "Criação e edição" },
+  { "nome": "BRASIL INTERMEDIACAO E SERVICOS LTD...", "email": "admin@bihospedagem.com.br", "tel": "(61) 98285-0225", "seg": "Criação e edição" },
+  { "nome": "CIBELE CRISTINA DOS SANTOS 31721434...", "email": "cibelecdsantos@gmail.com", "tel": "(15) 99760-7048", "seg": "Gráfica e Personalizados" },
+  { "nome": "RODRIGO DE SOUZA FOTI ME", "email": "contato@marketingdigital.ppg.br", "tel": "(48) 99191-7416", "seg": "Agência de Marketing" },
+  { "nome": "RENATA CORREA MARKETING DOGITAL", "email": "renatacorreaprof@gmail.com", "tel": "(11) 99873-9825", "seg": "Agência de Marketing" },
+  { "nome": "RAMPER DESENVOLVIMENTO DE SOFTWARE ...", "email": "financeiro@ramper.com.br", "tel": "(11) 2362-2088", "seg": "Prospecção digital B2B" },
+  { "nome": "THIAGO RODRIGO ALVES CARNEIRO", "email": "thiagorodrigo@thiagorodrigo.com.br", "tel": "(11) 99543-0928", "seg": "cupons" },
+  { "nome": "LOOPMAIS TECNOLOGIA DIGITAL LTDA", "email": "leticia.melim@loopmais.com.br", "tel": "(11) 95908-8707", "seg": "Criação e gestão" },
+  { "nome": "AGENCIA 3 PIXEL DESIGN E COMUNICACA...", "email": "andersondesigner@gmail.com", "tel": "(31) 98471-7399", "seg": "Agência de Marketing" },
+  { "nome": "MDTECH DIGITAL", "email": "bmondini@mdtech.digital", "tel": "(48) 99118-5331", "seg": "Cria treinamentos" },
+  { "nome": "MACROMETA", "email": "salepe0914@gmail.com", "tel": "(69) 99299-1157", "seg": "Assessoria e consultoria" },
+  { "nome": "CM EDTECH EIRELI", "email": "breno@crescamais.com", "tel": "(35) 98416-0161", "seg": "Produção de conteúdos" },
+  { "nome": "ALVES MARTINS ART", "email": "luizfilipem@hotmail.com", "tel": "(81) 9954-34894", "seg": "Produção de conteúdos" },
+  { "nome": "VINICIUS P DIAMANTINO CURSOS", "email": "contato@deprofpraprof.com.br", "tel": "(34) 99205-6899", "seg": "Produção de conteúdos" },
+  { "nome": "EZEQUIEL ARCANJO DE CARVALHO ME", "email": "diretoria@ntdsoft.com.br", "tel": "(81) 98619-9326", "seg": "Soft Gestão" },
+  { "nome": "WILSON DE CARVALHO JUNIOR TEC INF M...", "email": "comercial@24horasonline.com.br", "tel": "(18) 3117-5000", "seg": "Desenvolvimento de sites" },
+  { "nome": "MONICA DAVID FISCHER 29523647881", "email": "monicafischer@gewinnerpedagogica.com.br", "tel": "(12) 99704-6696", "seg": "Consultoria Pedagógica" },
+  { "nome": "BEX TECNOLOGIA", "email": "bextecnologia@gmail.com", "tel": "(92) 98282-6590", "seg": "Revenda de sistemas" },
+  { "nome": "ILTON DA SILVA LIMA", "email": "iconcursosonline@gmail.com", "tel": "(38) 98864-2300", "seg": "Escola de cursos" },
+  { "nome": "BARP DIGITAL E SAUDE LTDA", "email": "lucas@barp.com.br", "tel": "(11) 93383-1919", "seg": "TI" },
+  { "nome": "LO ASSIS EIRELE", "email": "info@leonsoft.com.br", "tel": "(82) 99321-3999", "seg": "Desenvolvimento, consultoria" },
+  { "nome": "MAURICIO CASSEMIRO DA CONCEICAO", "email": "mauricio@visionsharetecnologia.com", "tel": "(11) 992864179", "seg": "Produção de conteúdos" },
+  { "nome": "CARLOS VINICIUS SOUZA CARVALHO", "email": "viniciusweb01@gmail.com", "tel": "(77) 98114-2943", "seg": "Web Designer" },
+  { "nome": "SP PROMOCAO E VENDAS", "email": "sergioperine@gmail.com", "tel": "(41) 99767-9731", "seg": "Edição de vídeos" },
+  { "nome": "M ROBERTO TENORIO DE SOUZA", "email": "robersouza@gmail.com", "tel": "(87) 99808-7570", "seg": "Informática e Cursos" },
+  { "nome": "AGX TECNOLOGIA E MARKTING", "email": "gustavo@agx.digital", "tel": "(11) 99436-0045", "seg": "Agência de Marketing" },
+  { "nome": "BADUK SOLUCOES FINANCEIRAS LTDA", "email": "beni.sztokfisz@baduk.vc", "tel": "(11) 93292-0303", "seg": "Crédito para que os MEI" },
+  { "nome": "GRUPO URCOM TECNOLOGIA", "email": "contatourcom@gmail.com", "tel": "(11) 97450-1747", "seg": "Desenvolvimento" },
+  { "nome": "LIA SERVICOS LITERARIOS LYDA", "email": "felippes@lia-inc.com", "tel": "", "seg": "REALIZAMOS CURSOS" },
+  { "nome": "EDSON DA COSTA ALVES", "email": "suportevidamais@gmail.com", "tel": "(91) 98806-3561", "seg": "Descontos" },
+  { "nome": "GILBERGSON MEIRELES MASCARENHAS", "email": "mmcsa@outlook.com.br", "tel": "(98) 98528-0867", "seg": "Produção de conteúdos" },
+  { "nome": "ILHA ENTERPRISE CONSULTORIA E PUBLI...", "email": "ilhadasfontesenterprise@gmail.com", "tel": "(75) 99164-6086", "seg": "Agência de Marketing" },
+  { "nome": "VB MARKETING E WEBDESIGNER", "email": "contato@meutopsite.com", "tel": "(63) 98456-2649", "seg": "Agência de Marketing e Webdesign" },
+  { "nome": "HIBRIDO NETWORK", "email": "jonilson@hibridotecnologia.com.br", "tel": "(91) 99116-4918", "seg": "Tecnologia e Treinamento" },
+  { "nome": "INSTITUTO CARREIRA E SAUDE", "email": "carreiraesaude.med@gmail.com", "tel": "(11) 99495-0809", "seg": "Criação e gestão" },
+  { "nome": "CUPONOMIA DIVULGACAO VIRTUAL LTDA ...", "email": "cadastro@cuponomia.com.br", "tel": "(12) 3346-1170", "seg": "Cupons" },
+  { "nome": "46DIGITAL EIRELI", "email": "46digital@gmail.com", "tel": "(99) 98117-9641", "seg": "Desenvolvimento de sites" },
+  { "nome": "ELIEL MENDONCA PIMENTA 05703831709", "email": "eliel@pimentaservinfo.com.br", "tel": "(21) 97534-6516", "seg": "Criação e Gerenciamento" },
+  { "nome": "PW BRANDS SERVICOS DE MIDIA LTDA", "email": "midia@indexanetwork.com", "tel": "(21) 3593-3069", "seg": "Tráfego direcionado" },
+  { "nome": "SEDIG SERVIÇOS DIGITAIS LTDA.", "email": "fabricio@sedig.com.br", "tel": "(47) 98476-8090", "seg": "Desenvolvimento de sites" },
+  { "nome": "ROGERIO RICARDO PEREIRA TEIXEIRA", "email": "rrptex@gmail.com", "tel": "(55) 99640-9240", "seg": "Gostamos da solução" },
+  { "nome": "MORS3 CONTEUDOS DIGITAIS E MARKETPL...", "email": "contato@digitalizaai.com.br", "tel": "(11) 99824-7875", "seg": "Conteúdo sobre tecnologia" },
+  { "nome": "PLAY TEC SOLUCOES EM IINFORMATICA M...", "email": "magazineplaytec@gmail.com", "tel": "(11) 95497-6461", "seg": "Oferecer qualificação" },
+  { "nome": "TREE TOOLS INFORMATICA LTDA", "email": "p.cougo@treetools.com.br", "tel": "(41) 99233-4220", "seg": "Assistente virtual" },
+  { "nome": "PARLAMENTO COMUNICACAO LTDA", "email": "adriana@agenciacoruja.com", "tel": "(11) 98612-8343", "seg": "Agência de Marketing" },
+  { "nome": "PERSEUS TECNOLOGIA DA INFORMACAO SA", "email": "bornia@perseus.com.br", "tel": "(51) 99166-4533", "seg": "Gestão para Instituições" },
+  { "nome": "GD COMUNICACOES E SOLUCOES MULTIMID...", "email": "daniel@designlab.com.br", "tel": "(21) 98121-5300", "seg": "Agência de Marketing" },
+  { "nome": "BRUNO ISAIAS DE SOUZA BARROS MEI", "email": "contato@kardan.com.br", "tel": "(47) 99971-5155", "seg": "Agência de Marketing" },
+  { "nome": "MICHELE SERPA GUILHERMINO", "email": "guilherminomia@gmail.com", "tel": "(35) 98832-1380", "seg": "Produção e revisão" },
+  { "nome": "ESPELL ENGENHARIA DE SISTEMAS ELETR...", "email": "ricardo.rando@uol.com.br", "tel": "(12) 98125-1937", "seg": "Treinamento personalizado" },
+  { "nome": "PROSEG PREVENCAO E ORIENTACAO NA SE...", "email": "gerencia@prosegmt.com.br", "tel": "(66) 9991-2754", "seg": "Treinamentos em Saúde e Segurança" },
+  { "nome": "E GOI DIGITAL BRASIL LTDA", "email": "info@e-goi.com.br", "tel": "(11) 4130-8141", "seg": "Agência de Marketing" },
+  { "nome": "ALFA TRAINER", "email": "lifecoach.eliane@gmail.com", "tel": "(11) 98591-9225", "seg": "Consultoria e mentoria" },
+  { "nome": "MARIA LENITA GOMES SOARES", "email": "kgs.contabilidade@hotmail.com", "tel": "(86) 8833-5886", "seg": "Contadora, Empreendedora" },
+  { "nome": "OILUTEG TREINAMENTOS", "email": "oiluteg.treinamentos@gmail.com", "tel": "(22) 99992-7533", "seg": "Treinamentos offshore" },
+  { "nome": "GALATA TECNOLOGIA LTDA", "email": "contato@galata.com.br", "tel": "(14) 4141-0454", "seg": "Agência de Marketing" },
+  { "nome": "AME DIGITAL BRASIL LTDA", "email": "danielly.scocuglia@amedigital.com", "tel": "(11) 99219-4121", "seg": "Pagamento físico" },
+  { "nome": "CONTA SIMPLES SOLUCOES DE PAGAMENTO...", "email": "maria.piovesan@contasimples.com", "tel": "(11) 96442-0178", "seg": "software de gestão" },
+  { "nome": "LEARNEX ACADEMY", "email": "atendimento@ead.support", "tel": "(11) 93370-4709", "seg": "Suporte EAD" },
+  { "nome": "RAMOS SOARES E PINHEIRO DESENVOLVIM...", "email": "adolforms2@gmail.com", "tel": "(83) 98879-0571", "seg": "Desenvolvimento de soluções" },
+  { "nome": "JMDIGITAL", "email": "contato@plrcourse.com.br", "tel": "(11) 98453-4148", "seg": "Comercializamos cursos PLR" },
+  { "nome": "SIGA PRODUTORA DE EVENTOS LTDA", "email": "juvens@sigaeventos.com.br", "tel": "(16) 98866-7566", "seg": "Empresa de eventos" },
+  { "nome": "JD INFORMATICA E COMUNICACAO EIRELI", "email": "junior.azeredo@jdinfoecom.com.br", "tel": "(22) 99944-0102", "seg": "Sistemas corporativos" },
+  { "nome": "INOVE TECNOLOGIA DA INFORMACAO E SE...", "email": "inoveinfoseg@gmail.com", "tel": "(21) 99569-8018", "seg": "Informática e Segurança" },
+  { "nome": "TSI BRASIL TECNOLOGIA", "email": "alex@tsibrasil.com", "tel": "(21) 96409-5552", "seg": "Empresa de tecnologia" },
+  { "nome": "UNID DE PROD DIG E WEB DES", "email": "gil@uparte.com.br", "tel": "(17) 98117-0051", "seg": "Agência de publicidade" },
+  { "nome": "SQUINZANI E SQUINZANI", "email": "sqnzn@sqnzn.com", "tel": "(55) 98449-1956", "seg": "Agência de Marketing" },
+  { "nome": "WILSON ROBERTO REGO ARAUJO", "email": "topstationrd@gmail.com", "tel": "(21) 98817-7435", "seg": "Empresa de automação" },
+  { "nome": "SAIA LAPIS COM TENIS TREINAMENTOS C...", "email": "karinprofe@gmail.com", "tel": "(41) 98840-6445", "seg": "Infoprodutos" },
+  { "nome": "FORGOV COMERCIO SERVICOS E REPRESEN...", "email": "fabianoglopes@gmail.com", "tel": "(21) 99708-5433", "seg": "TI" },
+  { "nome": "ISMAEL FRANCA", "email": "ismael.scania10@gmail.com", "tel": "(61) 99463-5711", "seg": "Produtos digitais" },
+  { "nome": "A ATOFFETTI CONSULTORIA EMPRESARIAL...", "email": "alessandro@altrs.com.br", "tel": "(11) 4410-3641", "seg": "Consultoria especializada" },
+  { "nome": "MBS DE CARVALHO MARKETING DIGITAL", "email": "mauro@conectesite.com.br", "tel": "(19) 98820-6963", "seg": "Desenvolvimento web" },
+  { "nome": "TUAPP TECNOLOGIA", "email": "comercial@tuapp.com.br", "tel": "(11) 97839-9000", "seg": "Agência de Marketing" },
+  { "nome": "ROSANA IZUMI KASSAMATSU", "email": "rosana@kassamatsu.com.br", "tel": "(11) 95707-1727", "seg": "Consultorias empresarial" },
+  { "nome": "PRODUSOFT ASSESSORIA E SERVICOS DE ...", "email": "jamil@produsoft.com.br", "tel": "(11) 3086-0190", "seg": "Agência de publicidade" },
+  { "nome": "R2D2 AGENCY", "email": "thiago@r2d2.agency", "tel": "(17) 99130-8048", "seg": "Agência de publicidade" },
+  { "nome": "BIRIBATECH CONSULTORIA E SERVICOS E...", "email": "pfrodriguescosta@gmail.com", "tel": "(71) 98792-6354", "seg": "Consultoria e treinamento" },
+  { "nome": "GG COMUNICACAO E MARKETING", "email": "grupogrow@gmail.com", "tel": "(21) 99599-8427", "seg": "Agência de Marketing" },
+  { "nome": "HOWEB SERVICOS DIGITAIS", "email": "ferramentas@howeb.com.br", "tel": "(44) 99887-2507", "seg": "Acelerador de vendas" },
+  { "nome": "J T L HAMMERLE WEB DESIGN LTDA", "email": "juliano@jooy.com.br", "tel": "(17) 99623-2779", "seg": "Desenvolvimento de sites" },
+  { "nome": "LUIS TOSHIYAKI MATSUMOTO", "email": "onovation@gmail.com", "tel": "(11) 98987-5800", "seg": "Produção de conteúdos" },
+  { "nome": "NEXT LEVEL", "email": "gustavo.reis@pulsex.net.br", "tel": "(12) 99228-0007", "seg": "Agência de Marketing" },
+  { "nome": "ISABEL SERRA", "email": "isapontoserra@hotmail.com", "tel": "(21) 99399-9847", "seg": "Design freelancer" },
+  { "nome": "ENDERSON CARLOS NASCIMENTO SOARES", "email": "enderson@kreativa.com.br", "tel": "(11) 99353-4256", "seg": "Agência de Marketing" },
+  { "nome": "G K MORAIS ENSINO PROFISSIONALIZANT...", "email": "diretormauriciorocha@gmail.com", "tel": "(21) 99052-0005", "seg": "Ramo da educação" },
+  { "nome": "TIAGO NOVAES DOS SANTOS LTDA", "email": "jvalderio@technoeasy.com.br", "tel": "(18) 98178-1366", "seg": "Agência de Marketing" },
+  { "nome": "ZUM SERVICOS DE PUBLICIDADE LTDA.", "email": "junior@agenciazum.com.br", "tel": "(14) 3264-2064", "seg": "Agência de Marketing" },
+  { "nome": "FRANCO COMUNICACAO", "email": "altairtavares@gmail.com", "tel": "(62) 99902-7800", "seg": "Area de publicidade" },
+  { "nome": "GENEGOCIOS - GESTAO DE NEGOCIOS EMP...", "email": "contato@gesnegocios.com.br", "tel": "(48) 98506-9152", "seg": "Gestão empresarial" },
+  { "nome": "G2MIX", "email": "ggs1959@gmail.com", "tel": "(19) 99982-5851", "seg": "Gestão empresarial" },
+  { "nome": "LUIS LEME MARKETING E DESENVOLVIMEN...", "email": "atendimento@luislememktdigital.com", "tel": "(41) 99715-5460", "seg": "Agência de Marketing" },
+  { "nome": "GUILHERME SENA FULGENCIO", "email": "inovarmarcas@gmail.com", "tel": "(31) 99858-1437", "seg": "Produção de conteúdos" },
+  { "nome": "CEFI CURSOS COM DE LIVROS EIRELI", "email": "cefi@cefiladelfia.com.br", "tel": "(69) 99316-4822", "seg": "Venda de cursos" },
+  { "nome": "TIAGO SIMONINI SILVA 87039770130", "email": "studioonze.education@gmail.com", "tel": "(55) 62998-2658", "seg": "Sou professor" },
+  { "nome": "SITE BOM E BARATO", "email": "produziremelhorar@gmail.com", "tel": "(11) 95346-4598", "seg": "Agência de Propaganda." },
+  { "nome": "PHELIPE ARAUJO COELHO", "email": "phelipeac@hotmail.com", "tel": "(11) 95342-8350", "seg": "Produção de conteúdos" },
+  { "nome": "PROVI SOLUCOES E SERVICOS LTDA", "email": "mario@provi.com.br", "tel": "(11) 99633-1403", "seg": "Crédito educacional" },
+  { "nome": "ANTONIO RICARDO DA SILVA RAMOS", "email": "technocasa.contato@gmail.com", "tel": "(21) 96444-9949", "seg": "Sem informação" },
+  { "nome": "LUCAS GOMES RAMOS 01884941206", "email": "lucastutormath@gmail.com", "tel": "(69) 98424-7873", "seg": "Curso preparatório" },
+  { "nome": "HPT-HIGH PERFORMANCE TRAINING LTDA", "email": "manoel.junior@sbcempresas.com.br", "tel": "(11) 97292-8585", "seg": "Treinamentos" },
+  { "nome": "MARIO JOSE MION", "email": "viva@marketingdigitalviva.com.br", "tel": "(54) 98135-3414", "seg": "Agência de Marketing" },
+  { "nome": "JUAN LACERDA SATURNINO", "email": "juan@saturninos.com.br", "tel": "(31) 99216-0591", "seg": "TI" },
+  { "nome": "RAFAEL D", "email": "contato@rafaelandrade.net", "tel": "(42) 99968-8315", "seg": "Desenvolvo sites" },
+  { "nome": "JUMP BUSINESS", "email": "destravarmentes@gmail.com", "tel": "(21) 99895-4196", "seg": "Gestão empresarial" },
+  { "nome": "DJS SOLUCÕES EMPRESARIAIS", "email": "coachdanielsantana@gmail.com", "tel": "(81) 99794-4766", "seg": "Consultoria Empresarial" },
+  { "nome": "FREDSON DEMASTER", "email": "mr.fredson@gmail.com", "tel": "(41) 3236-8808", "seg": "Treinamentos construção civil" },
+  { "nome": "LACO DIGITAL LTDA", "email": "william@lacodigital.com.br", "tel": "(44) 3037-6030", "seg": "Agência de Marketing" },
+  { "nome": "INTEGRAL ASSESSORIA E COMÉRCIO INT...", "email": "integraluniversitario@gmail.com", "tel": "(62) 99983-4760", "seg": "Consultoria Empresarial" },
+  { "nome": "MARCELO CARVALHO SOUSA", "email": "contato@publicdigitalms.com", "tel": "(61) 99696-3314", "seg": "Agência de Marketing" },
+  { "nome": "MADE4TEC", "email": "rodrigo@made4tec.com", "tel": "(21) 98882-8022", "seg": "Tecnologia e treinamento" },
+  { "nome": "IVAN REPRESENTACAO DIGITAL", "email": "ivan-almoxarife@hotmail.com", "tel": "(91) 9209-8293", "seg": "Agência de Marketing" },
+  { "nome": "VINICIUS DE CARVALHO GODOY", "email": "contato@viniciusgodoy.eu", "tel": "(19) 99178-0410", "seg": "Agência de Marketing" },
+  { "nome": "RG VIEIRA AGENCIAMENTO DE SERVICOS", "email": "rvv.reflexologia@gmail.com", "tel": "(27) 99245-4708", "seg": "Especialização Trein. Reflexologia" },
+  { "nome": "NALRIG NEWS, TREINAMENTOS E SERVIÇ...", "email": "nalrigservice@gmail.com", "tel": "(94) 9138-9925", "seg": "Apoio administrativo" },
+  { "nome": "HITALO MARTIN GEIGER LTDA", "email": "tresporumsolucoes@gmail.com", "tel": "(53) 98108-1963", "seg": "Representante comercial" },
+  { "nome": "ADEMIR QUIRINO DE SA JUNIOR", "email": "santaagenciappg@gmail.com", "tel": "(11) 94759-7690", "seg": "Agência de Publicidade" },
+  { "nome": "CASA DE CURSOS BRASIL", "email": "arislan.empreendedor.digital@gmail.com", "tel": "(71) 99612-8701", "seg": "cursos online gratuitos" },
+  { "nome": "SARA ALVES MACEDO 42566230862", "email": "rdl.alvestavares@gmail.com", "tel": "(17) 99134-8235", "seg": "Agência de Marketing" },
+  { "nome": "NEUSA CRISTINA GONCALVES SILVA MEI", "email": "contato@jfmarketingdigital.com.br", "tel": "(11) 93406-1382", "seg": "Agência de Marketing" },
+  { "nome": "MARIA IZABEL ANTONIO", "email": "stillostec@gmail.com", "tel": "(11) 98679-9692", "seg": "Treinamento em desenvolvimento" },
+  { "nome": "YOUSE CURSOS E IDIOMAS LTDA ME", "email": "yousecursos@gmail.com", "tel": "(22) 97402-5992", "seg": "Curso de inglês" },
+  { "nome": "SINSEP", "email": "sinsep.presidencia@outlook.com.br", "tel": "(92) 99201-0757", "seg": "Cursos livres" },
+  { "nome": "A&G SERVICOS E TELECOM", "email": "aeg.telecom@outlook.com", "tel": "(11) 95671-3969", "seg": "Especializada em vendas" },
+  { "nome": "INNER TREINAMENTO PROFISSIOAL E GER...", "email": "inner@inner360.com.br", "tel": "(61) 99955-6717", "seg": "Treinamento desenvolvimento humano" },
+  { "nome": "ANDRE LUIZ MARTINS DE ALMEIDA", "email": "visaodigitalweb@gmail.com", "tel": "(21) 97959-4259", "seg": "Web designer" },
+  { "nome": "JOÃO GIOVANNE DE OLIVEIRA BRAGA 15...", "email": "contato@gbconsultoriati.com.br", "tel": "(21) 96859-7222", "seg": "TI" },
+  { "nome": "RAFAEL CARDOSO ALVES DOS SANTOS 346...", "email": "rafael@publiquesedigital.com.br", "tel": "(11) 98161-4447", "seg": "Agência Full Service" },
+  { "nome": "GABRIEL VITOR RODRIGUES DOS SANTOS ...", "email": "gabrielsantosrh@hotmail.com", "tel": "(13) 99162-6407", "seg": "Agência de Marketing" },
+  { "nome": "JFB ASSOCIADOS LTDA", "email": "fabio@jfbassociados.com.br", "tel": "(21) 99863-8117", "seg": "TI" },
+  { "nome": "DRR AULAS ONLINE", "email": "financeirodanilorr@gmail.com", "tel": "(62) 98321-7154", "seg": "treinamento corporativo reativar" },
+  { "nome": "KATIA CILENE GRAVACOES", "email": "leonardosinfronio@hotmail.com", "tel": "(85) 99614-1111", "seg": "produtora de eventos" },
+  { "nome": "TOPCURSO", "email": "webjamp@gmail.com", "tel": "(35) 99212-2025", "seg": "Consultorias" },
+  { "nome": "JOSUE GOMES DA SILVA", "email": "jjosuegdasilva8603@gmail.com", "tel": "(86) 99901-8746", "seg": "Curso preparatório" },
+  { "nome": "BERNARDO CARAMEZ FERREIRA 085769527...", "email": "guilherme@eadhealth.com.br", "tel": "(21) 99549-0450", "seg": "Especializada em vendas" },
+  { "nome": "INSTITUTO DA TRANSFORMACAO DIGITAL ...", "email": "paulo@institutodatransformacao.com.br", "tel": "(51) 997890961", "seg": "Entidade sem fins lucrativos" },
+  { "nome": "AFIRMA CONSULTORIA", "email": "emilio.h.terron@gmail.com", "tel": "(11) 98193-3969", "seg": "Consultoria RH, Marketing" },
+  { "nome": "VIVANTE GESTAO E ADMINISTRACAO JUDI...", "email": "ivanildo.figueiredo@gmail.com", "tel": "(81) 99908-9318", "seg": "Professor de Direito" },
+  { "nome": "FRANCISCO MIRANDA DA SILVA", "email": "franciscomirandaconsultordeneg@gmail.com", "tel": "(84) 99977-5565", "seg": "Agência de Marketing" },
+  { "nome": "INTERWEB E BUSINESS SERVICOS", "email": "atendimento@e-interweb.com.br", "tel": "(11) 94001-1339", "seg": "Agência de Marketing" },
+  { "nome": "GRUPO MS ASSESSORIA", "email": "contato@grupomsassessoria.com", "tel": "(22) 99850-8368", "seg": "Consultoria e treinamento" },
+  { "nome": "TENDENZA TECNOLOGIA DA INFORMACAO L...", "email": "leandro@tendenza.com.br", "tel": "(11) 98132-2488", "seg": "Soluções web" },
+  { "nome": "CASA BRASIL COMUNICACAO", "email": "rafael@agencia.casa", "tel": "(62) 3097-1097", "seg": "Agência de publicidade" },
+  { "nome": "ALEXANDER NEVES NUNES", "email": "alexander@annconsultoria.com.br", "tel": "(21) 97963-5895", "seg": "Empresa de Tecnologia" },
+  { "nome": "CALENGURU MARKETING E PUBLICIDADE E...", "email": "financeiro@calenguru.com", "tel": "(11) 99404-8287", "seg": "Agência de Marketing" },
+  { "nome": "SUENIA KERCIA DOS SANTOS SALES", "email": "giovannicruzeirodosul@gmail.com", "tel": "(88) 99792-4735", "seg": "Vende e trabalha com cursos" },
+  { "nome": "NINA ROBERTA RIOS ALMEIDA 023020927...", "email": "diretoria@lugan.com.br", "tel": "(21) 99052-2323", "seg": "Desenvolvemos projetos" },
+  { "nome": "EDSON PINTO DE MELLO", "email": "edsmello@hotmail.com", "tel": "(11) 98710-6290", "seg": "Consultoria, Implantação e Gestão" },
+  { "nome": "MARCELA GOMIDE FERREIRA ME", "email": "guilherme@itechbrasil.com", "tel": "(16) 99799-8050", "seg": "Produção de conteúdos" },
+  { "nome": "OTTO COMUNICACAO LTDA", "email": "rafael@ottocomunicacao.com.br", "tel": "(35) 98832-1542", "seg": "Agência de Marketing" },
+  { "nome": "SUCCESS PEOPLE DESENVOLVIMENTO PROF...", "email": "luciano.mello@successpeople.com.br", "tel": "(11) 3511-1124", "seg": "Educação sobre carreira" },
+  { "nome": "SANTOS PIMENTEL E PIMENTEL LTDA", "email": "julio@profpimentel.com.br", "tel": "(16) 99733-1117", "seg": "Focada em concursos" },
+  { "nome": "ESTUDIO TREGIER DE INTERATIVIDADE L...", "email": "eduardocastineira@kaits.com.br", "tel": "(11) 99101-4027", "seg": "Gestão acadêmica" },
+  { "nome": "RAPHAEL ALVES DA SILVA 33530133850", "email": "raphael@isatekinformatica.com.br", "tel": "(13) 98181-6737", "seg": "Informática especializada" },
+  { "nome": "ERRADICANDO O DISPERDICIOS DE POTEN...", "email": "alan@parcas.com.br", "tel": "(11) 97742-1711", "seg": "TI" },
+  { "nome": "JS PROJETOS DESENVOLVIMENTO WEB E C...", "email": "suporte@nprojetos.com.br", "tel": "(11) 99615-5454", "seg": "Agência de Marketing" },
+  { "nome": "B16 AGENCIA DE MARKETING LTDA", "email": "contato@agenciab16.com.br", "tel": "(61) 9867-9408", "seg": "Agência de Marketing" },
+  { "nome": "ROGERIO DINIZ MARTINS 76416640082", "email": "rogerio@dharmarock.com.br", "tel": "(11) 93494-7722", "seg": "Produção de conteúdos" },
+  { "nome": "GENTE MAIS CONSULTORIA E TREINAMENT...", "email": "tsouza@gentemais.com.br", "tel": "(14) 98143-2717", "seg": "Empresa de desenvolvimento humano" },
+  { "nome": "ESTUDIO MD3", "email": "ricardo@estudiomd3.com.br", "tel": "(63) 98105-9739", "seg": "Desenvolvemos sites" },
+  { "nome": "93 MIDIA LTDA - EPP", "email": "diretoria@na93.com.br", "tel": "(67) 99130-2242", "seg": "Consultoria Empresarial" },
+  { "nome": "STUDIO PORTAL PRODUCOES", "email": "luizmarcelo@studioportal.com.br", "tel": "(65) 99306-1607", "seg": "Produção de conteúdos" },
+  { "nome": "REGINALDO MANRIQUE PALMA ME", "email": "atendimento@ozas.com.br", "tel": "(15) 98801-1336", "seg": "Assessoria e Consultoria sg trabalho" },
+  { "nome": "FABIANA RODRIGUES SIQUEIRA", "email": "info@fabianasiqueira.com", "tel": "(11) 97233-4341", "seg": "Produção de conteúdos" },
+  { "nome": "VIRTUAINFO SITES E HOSPEDAGEM", "email": "contato@virtuainfo.com.br", "tel": "(19) 99107-0550", "seg": "Desenvolvimento Web (front-end)" },
+  { "nome": "AGENCIA SPARK", "email": "futuro.spark@gmail.com", "tel": "(19) 97136-8237", "seg": "Agência de Marketing" },
+  { "nome": "INKOUST CONSULTORIA E AGENCIA DE MA...", "email": "luiz.castro@inkoust.com.br", "tel": "(41) 98771-6518", "seg": "Agência de Marketing" },
+  { "nome": "THORGET MARKETING", "email": "alexandre@thorget.com.br", "tel": "(51) 9335-8000", "seg": "Sem informação" },
+  { "nome": "FELIPE EDUARDO PIRES", "email": "gerencia@fabricadeideiasagencia.com.br", "tel": "(19) 98243-5082", "seg": "Agência de Marketing" },
+  { "nome": "WALLISON BATISTA DUTRA", "email": "wallisondutra2014@gmail.com", "tel": "(34) 99973-9007", "seg": "Preparação para Concursos" },
+  { "nome": "LUIS ALEXANDRE ALVES DE MORAES", "email": "alexandre.alves.moraes@gmail.com", "tel": "(19) 99790-9820", "seg": "Produção de conteúdos" },
+  { "nome": "CRAYON MULTIMEDIA LTDA", "email": "laercio.ml@gmail.com", "tel": "(51) 99882-1978", "seg": "Consultoria e produção audiovisual" },
+  { "nome": "ANA DANIELA FERREIRA DE MELO", "email": "chris@crobin.co.uk", "tel": "(81) 99841-5777", "seg": "Agência de Marketing" },
+  { "nome": "COLORS ART E DESIGN LTDA", "email": "junior@colorsart.com.br", "tel": "(11) 99622-9263", "seg": "Agência de Marketing" },
+  { "nome": "MERCAVEJO MARKETING DIRETO", "email": "daniel@mercavejobrasil.com.br", "tel": "(17) 99623-3327", "seg": "Anúncios e classificados" },
+  { "nome": "JONATAS CASTRO DOS ANJOS", "email": "jonatas@resenhacriativa.com.br", "tel": "(17) 98116-1461", "seg": "Agência de Marketing" },
+  { "nome": "MARCIO ALMEIDA ZOCATELLI 2246496284...", "email": "marciozocatelli@gmail.com", "tel": "(12) 99778-8265", "seg": "Educação, Inovação" },
+  { "nome": "HEALTH SYSTEM INFORMATICA COMERCIO ...", "email": "consultoria@healthpc.com.br", "tel": "(11) 98202-9284", "seg": "Desenvolvimento e infraestrutura" },
+  { "nome": "AGENCIA R8 MARKETING DIGITAL E INTE...", "email": "contato@agenciar8.com.br", "tel": "(34) 99177-7599", "seg": "Agência de Marketing" },
+  { "nome": "1001 SERVICOS DIGITAIS EIRELI ME", "email": "contato@1001cupomdedescontos.com.br", "tel": "(41) 99685-8157", "seg": "Cupons" },
+  { "nome": "RENAN AUGUSTO DA SILVA MISSE 364437...", "email": "renanmisse@divulgaoeste.com.br", "tel": "(11) 96843-1732", "seg": "Agência de Marketing" },
+  { "nome": "SINCTEC SISTEMAS BRASIL LTDA", "email": "orlando.nogueira@sinctec.com.br", "tel": "(11) 99550-9116", "seg": "Empresa de tecnologia" },
+  { "nome": "PALOMBA TECNOLOGIA DA INFORMACAO LT...", "email": "eduardo.felter@ptech.digital", "tel": "(11) 97542-1046", "seg": "Tecnologia em saúde" },
+  { "nome": "CRIWEB TECNOLOGIA LTDA", "email": "rsena@criweb.com.br", "tel": "(22) 99946-1199", "seg": "Agência de Marketing" },
+  { "nome": "SCIENTIARE ATIVIDADES DE INTERNET", "email": "thiago.f.junqueira@gmail.com", "tel": "(71) 99354-1111", "seg": "Desenvolvemos sites" },
+  { "nome": "LAERCIO GONSALVES PEREIRA", "email": "laerciogonsalves@gmail.com", "tel": "(69) 99396-1304", "seg": "Agência de Marketing" },
+  { "nome": "MAYER & MARCOLINO INFORMATICA LTDA ...", "email": "nelio@wapstore.com.br", "tel": "(18) 3641-3435", "seg": "Agência e plataforma" },
+  { "nome": "RAFAELA VIEIRA DE SOUZA SERRA", "email": "contato@ignicaoeducacional.com.br", "tel": "(87) 99975-9029", "seg": "Serviços educacionais" },
+  { "nome": "IZAEU MENEZES VIEIRA 05103015501", "email": "reclivetvweb@gmail.com", "tel": "(75) 99918-2521", "seg": "Produção de conteúdos" },
+  { "nome": "BLOSSOM BRASIL", "email": "financeiro@blossombrasil.com.br", "tel": "(11) 97098-4568", "seg": "Agência de Marketing" },
+  { "nome": "ALPHA INSTITUTO EDUCACIONAL", "email": "romano.bruno@hotmail.com", "tel": "(43) 999258001", "seg": "Consultoria, personalização, vídeos" },
+  { "nome": "KLINGER GONCALVES MENESES JUNIOR", "email": "klingerjuniorfisica@gmail.com", "tel": "(21) 96850-1773", "seg": "Treinamentos de física" },
+  { "nome": "JBM AGENCIA DE MARKETING DIGITAL LT...", "email": "douglas@jobspace.com.br", "tel": "(41) 98448-4384", "seg": "Agência de negocios criativos" },
+  { "nome": "WASHINGTON LUIS JULIANI 17765991876...", "email": "tothtec.solucoes@gmail.com", "tel": "(19) 99747-6780", "seg": "Suporte de soluções e infraestrutura" },
+  { "nome": "ASA SOFTWARE LTDA", "email": "alexandre@loupen.com.br", "tel": "(45) 99941-2201", "seg": "Revenda de produtos potencial" },
+  { "nome": "CG CONSULTORIA GERENCIAL EM EMPRESA...", "email": "cg@cgconsultoriagerencial.com.br", "tel": "(11) 93003-7977", "seg": "Agência de Marketing" },
+  { "nome": "INSTITUTO EDUCACIONAL E TECNOLOGICO...", "email": "suporte@institutoprimeiraopcao.com.br", "tel": "(54) 99166-4600", "seg": "Educacional e Tecnológico" },
+  { "nome": "AX CURSOS E TREINAMENTOS EIRELI", "email": "contato@andrespereira.com.br", "tel": "(19) 99741-0203", "seg": "Agência de Marketing" },
+  { "nome": "INSTITUTO DE PESQUISA, GESTAO E ADM...", "email": "samuel.sglobo@gmail.com", "tel": "(62) 991789428", "seg": "Cursos e capacitação profissional" },
+  { "nome": "LEANIO ROBSON DE ALMEIDA SAFARIDIGI...", "email": "robson@safaridigital.com.br", "tel": "(84) 99401-5499", "seg": "Agência de Marketing" },
+  { "nome": "CRESCIMENTO DIGITAL", "email": "erickfabrikadefesta@gmail.com", "tel": "(34) 99213-5420", "seg": "Agência de Marketing" },
+  { "nome": "USS TRAVEL", "email": "marcos.talarico@sd.tur.br", "tel": "(11) 5084-4288", "seg": "Agência de viagens" },
+  { "nome": "GESCON TECNOLOGIA E TREINAMENTOS EM...", "email": "gustavo@gescontreinamentos.com.br", "tel": "(11) 2628-9424", "seg": "Consultoria, Tecnologia e Treinamentos" },
+  { "nome": "STUDIOS ONE", "email": "contato@studiosone.com.br", "tel": "(11) 4967-1955", "seg": "Equipe de designers" },
+  { "nome": "DATAPLAN CONSULTORIA - CURSOS AMBIE...", "email": "cursosambientaisonline@gmail.com", "tel": "(91) 99832-2903", "seg": "Consultoria ambiental" },
+  { "nome": "PROGRAMADOR DIGITAL SOLUCOES EM TI ...", "email": "daniel@programadordigital.com.br", "tel": "(11) 4719-1665", "seg": "TI" },
+  { "nome": "KOACH PARTNER CONSULTORIA LTDA", "email": "koachpartner@gmail.com", "tel": "(99) 98135-5310", "seg": "Gestão empresarial" },
+  { "nome": "MARCELO BEZERRA DE SOUZA", "email": "marcelo@i9account.com", "tel": "(81) 98142-8495", "seg": "Empresa de tecnologia" },
+  { "nome": "BOOKNANDO LIVROS", "email": "fernando@booknando.com.br", "tel": "(44) 98811-7557", "seg": "Publicações digitais" },
+  { "nome": "ALAN MICHEL SILVA DOS SANTOS 035252...", "email": "diretor@paideiaeducacional.com", "tel": "(91) 98360-4463", "seg": "Assessoria e consultoria" },
+  { "nome": "O3MIDIA SOLUCOES DIGITAIS LTDA ME", "email": "paulo.batuta@o3midia.com.br", "tel": "(11) 94772-5419", "seg": "TI" },
+  { "nome": "DENIS DA SILVA ROCHA 00804478210", "email": "dsrocha.tuc@gmail.com", "tel": "(94) 98151-3552", "seg": "Agência de Marketing" },
+  { "nome": "SUPERCORE TECNOLOGIA E INFORMATICA ...", "email": "andre@core3.com.br", "tel": "(75) 99900-6002", "seg": "TI" },
+  { "nome": "FACIL SERVICOS E COMERCIO LTDA", "email": "superdiretor@gmail.com", "tel": "(11) 97557-1136", "seg": "Negócios educacionais" },
+  { "nome": "JUSTA LTDA", "email": "contato@justa.legal", "tel": "(11) 944440693", "seg": "Produção de conteúdos" },
+  { "nome": "DIEGO SOARES BORGES - BASECOM SOLUC...", "email": "dsborges@gmail.com", "tel": "(11) 95393-6989", "seg": "Soluções de informatica" },
+  { "nome": "RICARDO DE ALMEIDA 02373958945", "email": "ricardoalmeida2511@hotmail.com", "tel": "(44) 99865-0486", "seg": "Agência de Marketing" },
+  { "nome": "RAISE SISTEMAS", "email": "beatriz@e-inscricao.com", "tel": "(21) 98156-9719", "seg": "Gestão de eventos" },
+  { "nome": "AGENCIA ABA PUBLICIDADE, MARKETING ...", "email": "alexandre@agenciaaba.com.br", "tel": "(11) 97121-6862", "seg": "Agência de Marketing" },
+  { "nome": "DONI E LAVOR PUBLICIDADE LTDA", "email": "atendimento@agstartpropaganda.com.br", "tel": "(18) 99725-1392", "seg": "Agência de publicidade" },
+  { "nome": "BORGES & BORGES", "email": "leonardo-borges@hotmail.com", "tel": "(34) 99239-7131", "seg": "Negócios empresariais" },
+  { "nome": "CENTRO DE ENSINO INSTITUTO VENDAS L...", "email": "phelipe@institutovendas.com", "tel": "(21) 97019-6378", "seg": "Treinamento e capacitação" },
+  { "nome": "LUZIMAR CARPINTER GUIMARAES - LUZ M...", "email": "contato@luzimarketing.top", "tel": "(21) 97048-1949", "seg": "Produtos digitais" },
+  { "nome": "PELT REPRESENTACOES COMERCIAL SERVI...", "email": "pelttecnologia@gmail.com", "tel": "(81) 98753-0021", "seg": "TI" },
+  { "nome": "LEANCOMPLIANCE", "email": "salvador@leancompliance.com.br", "tel": "(48) 99661-7976", "seg": "Treinamento jurídico" },
+  { "nome": "FISICA SOLUCOES", "email": "fernandoalgusto@hotmail.com", "tel": "(11) 6515-1236", "seg": "Aulas particulares" },
+  { "nome": "MAIS VENDAS", "email": "dyegoverissimoadv@gmail.com", "tel": "(33) 98708-0428", "seg": "Licitações e contratos" },
+  { "nome": "KARINA EVELLINE DE SOUSA SANTANA - ...", "email": "jailton@jksolucoes.com.br", "tel": "(86) 99423-6084", "seg": "TI" },
+  { "nome": "NOUS - CAMINHOS DO SABER", "email": "andreberto_lino@yahoo.com.br", "tel": "(19) 99771-0717", "seg": "Foco no autoconhecimento" },
+  { "nome": "TCM SOLUCOES INTEGRADAS TREINAMENTO...", "email": "taissa@tcmsolucoes.com.br", "tel": "(61) 99202-8608", "seg": "Empresa de consultoria" },
+  { "nome": "RJ EMPREENDIMENTOS DIGITAIS LTDA", "email": "suporte@rafaeljorge.com.br", "tel": "(98) 98415-2882", "seg": "Soluções digitais" },
+  { "nome": "JLCP TECNOLOGIA EIRELI", "email": "jorge@jlcp.com.br", "tel": "(16) 99793-5754", "seg": "Especialista em monitoramento" },
+  { "nome": "SEASON SOLUCOES EM TECNOLOGIA DA IN...", "email": "ronaldo@season.com.br", "tel": "(12) 3941-7627", "seg": "Treinamentos e Tecnologia" },
+  { "nome": "MARCOS RIBEIRO MEIRA 10665355742", "email": "agencia@ideiaempixel.com.br", "tel": "(12) 3941-7627", "seg": "Treinamentos e Tecnologia" },
+  { "nome": "MASTER IMAGEM FOTO VIDEO E SOM LTDA", "email": "contato@masterimagem.com.br", "tel": "(11) 99943-2828", "seg": "Produção de conteúdos" },
+  { "nome": "EDUARDO CAMPOS PEREIRA 44708419864", "email": "campos.eduardo.ec@gmail.com", "tel": "(19) 99981-4303", "seg": "Agência de Marketing" },
+  { "nome": "LUHAL DESENVOLVIMENTO EMPRESARIAL E...", "email": "gustavo@netprofitbrasil.com.br", "tel": "(11) 4858-0005", "seg": "Performance e Liderança" },
+  { "nome": "CARLOS CEZAR INVERNIZZI JR", "email": "suporte@agenciamark2.com", "tel": "(19) 99872-0140", "seg": "websites e Identidade Visual" },
+  { "nome": "BENJAMIN DE OLIVEIRA MACHADO JR ME", "email": "jardimjapao@gmail.com", "tel": "(11) 96861-1456", "seg": "Programador" },
+  { "nome": "MOOBI-SERVICOS DE INFORMATICA LTDA", "email": "tiagomaia@moobitech.com.br", "tel": "(79) 99827-9820", "seg": "Desenvolvimento de sites" },
+  { "nome": "VTA TECNOLOGIA ACESSIVEL LTDA", "email": "victor@vtaa.com.br", "tel": "(41) 3205-0337", "seg": "Desenvolvimento de sites" },
+  { "nome": "RAFAEL ARAUJO MEDEIROS 09682379407", "email": "rafaelmedeiros10@hotmail.com", "tel": "(81) 99234-1134", "seg": "Tecnologia para a educação" },
+  { "nome": "EJ MACHADO SOLUCOES WEB", "email": "eder.machado1@gmail.com", "tel": "(41) 99135-6479", "seg": "Cria cursos, treinamentos e mentoria" },
+  { "nome": "E COM COMUNICACOES EIRELI", "email": "tasso@agenciaecom.com.br", "tel": "(21) 96481-6991", "seg": "Agência de Marketing" },
+  { "nome": "DPGE TREINAMENTO DE GESTAO", "email": "joao.mauricio@dpge.com.br", "tel": "(11) 97750-7730", "seg": "Treinamentos de tecnologia e assessoria" },
+  { "nome": "DANIEL DE AGUIAR BORGES", "email": "guilherme@cerradopropaganda.com.br", "tel": "(62) 98323-5151", "seg": "Agência de Marketing" },
+  { "nome": "STARS SISTEMAS DE MKT LTDA", "email": "luisribeiro@starspremium.com.br", "tel": "(11) 98389-9007", "seg": "Agência de Marketing" },
+  { "nome": "HSE PRIME ASSESSORIA DE SEGURANCA D...", "email": "santana.gilson@hseprime.com.br", "tel": "(11) 95435-2020", "seg": "Assessoria de segurança do trab." },
+  { "nome": "FMAC SERVICOS ADMINISTRATIVOS EIREI...", "email": "rogelio_admin@hotmail.com", "tel": "(47) 99700-1500", "seg": "Consultor ou Conselheiro" },
+  { "nome": "10ML PRODUCOES ARTISTICAS LTDA", "email": "luciano@10ml.com.br", "tel": "(47) 3348-8421", "seg": "Agência de Marketing" },
+  { "nome": "5DB TECNOLOGIA E SERVICOS EIRELI", "email": "contato@5db.com.br", "tel": "(54) 99185-8502", "seg": "Agência de Marketing" },
+  { "nome": "L. CARREIRA DA CUNHA ME", "email": "carreiralarissac@gmail.com", "tel": "(91) 98824-0717", "seg": "Produção de conteúdos" },
+  { "nome": "ESCOLA TECNICA ANGEL ESTETICA LTDA-...", "email": "escolaangelestetica@gmail.com", "tel": "(13) 99703-3337", "seg": "Cursos de especializações" },
+  { "nome": "RICARDO G B 30763914886", "email": "ricardo.bortoli@cadencbr.com", "tel": "(14) 99810-9160", "seg": "Treinamentos e consultoria em RH" },
+  { "nome": "DIARIO PUBLICIDADE, PRODUTOS E SERV...", "email": "diariogerencia@gmail.com", "tel": "(62) 4101-9294", "seg": "Soluções em certificado" },
+  { "nome": "ATENA MERCADO EDUCACIONAL", "email": "ferrari@atenaeducacional.com.br", "tel": "(11) 95386-7049", "seg": "Sem informação" },
+  { "nome": "FABIO DE LUCENA MARINHO", "email": "fabio_lucena999@hotmail.com", "tel": "(84) 99929-9893", "seg": "gráfica rápida" },
+  { "nome": "WAGNER OLIVEIRA GONCALVES ME", "email": "wagner@4b2b.com.br", "tel": "(77) 99953-8781", "seg": "TI" },
+  { "nome": "MULTI SOLUCOES EM ATENDIMENTO - EIR...", "email": "vendedormasteronline@gmail.com", "tel": "(11) 96367-3678", "seg": "Gerenciando campanhas" },
+  { "nome": "TOYACOM DESENVOLVIMENTO E CONSULTOR...", "email": "toya@icto.com.br", "tel": "(11) 98853-4733", "seg": "Consultoria e gerenciamento" },
+  { "nome": "MATHEUS ARAUJO DE ALMEIDA MEI", "email": "contato@mwonline.com.br", "tel": "(17) 99732-7617", "seg": "Criamos landing pages" },
+  { "nome": "DINAMICA SOLUCOES WEB E SERVICOS EM...", "email": "sergiocarreira@gmail.com", "tel": "(21) 2221-2715", "seg": "TI" },
+  { "nome": "DINAMIZE INFORMATICA LTDA", "email": "caroline@dinamize.com", "tel": "(51) 99783-3223", "seg": "Agência de Marketing" },
+  { "nome": "LUIZ OLIVIO COSTA DE OLIVEIRA ME", "email": "contato@sucessobrasil.com.br", "tel": "(79) 98125-4095", "seg": "Consultoria em EAD e soluções TI" },
+  { "nome": "IONES JOSE DIVINO FILHO 67237142615", "email": "luiz.person@gmail.com", "tel": "(34) 98827-4854", "seg": "Curso presencial" },
+  { "nome": "SERGIO ALEX GOMES DE ANDRADE", "email": "admsergioalex@hotmail.com", "tel": "(83) 99351-9524", "seg": "Cursos e treinamentos" },
+  { "nome": "P. L. PAES DUARTE", "email": "paulolucasduarte@gmail.com", "tel": "(91) 98134-4200", "seg": "Gerenciamento de vendas" },
+  { "nome": "FONSECA TECNOLOGIA DA INFORMACAO", "email": "eugenio@fonsecatecnologia.com.br", "tel": "(31) 98854-4484", "seg": "TI" },
+  { "nome": "PAVLOV TREINAMENTOS LTDA", "email": "pavlovtreinamentos@gmail.com", "tel": "(48) 98435-2546", "seg": "Treinamentos" },
+  { "nome": "CRISTIANE ROCHA SIQUEIRA TOLEDO 366...", "email": "franklin.toledo@beemote.ml", "tel": "(11) 95732-1727", "seg": "Aplicativos e consultoria" },
+  { "nome": "REDE DE EMPREENDEDORES LTDA", "email": "contato@rededeempreendedores.com", "tel": "(55) 99661-0115", "seg": "Consultoria e Treinamento" },
+  { "nome": "MARIO LUCIO ANDRADE 92510736604", "email": "contato@agempreendimentos.com", "tel": "(11) 94115-2502", "seg": "Vendas de sites" },
+  { "nome": "WDCOM MIDIA DIGITAL EIRELI ME", "email": "eduardo.wdcom@gmail.com", "tel": "(11) 94060-1112", "seg": "Sites e damos consultoria" },
+  { "nome": "J. N. DEININGER REGIS", "email": "suporte.j.n.deininger@hotmail.com", "tel": "(82) 3421-5238", "seg": "Sistemas comerciais" },
+  { "nome": "STUDIO BORG FILMES LTDA", "email": "borg@studioborg.com", "tel": "(11) 97190-8898", "seg": "Produção de conteúdos" },
+  { "nome": "FRANCISCO DE ASSIS DE OLIVEIRA FERR...", "email": "chico.charges@gmail.com", "tel": "(81) 98798-8776", "seg": "AUTOMAÇÂO COMERCIAL" },
+  { "nome": "GABRIEL RAMOS DA SILVA 42434881858", "email": "contato@gabrielramos.com.br", "tel": "(14) 98814-9899", "seg": "Agência de Marketing" },
+  { "nome": "AMANDA DE MOURA BETT - MERAKI INTEL...", "email": "planejamento@inteligenciameraki.com.br", "tel": "(47) 99957-4912", "seg": "Agência Full Service" },
+  { "nome": "INTERFERÊNCIA CURSOS", "email": "jonathan.jw.oliveira@gmail.com", "tel": "(48) 99971-6900", "seg": "Cursos profissionais" },
+  { "nome": "PANACEA PRODUTORA EDUCACIONAL LTDA", "email": "thiagootuki@gmail.com", "tel": "(48) 99933-7174", "seg": "Consultoria e produção" },
+  { "nome": "HEBERT DE OLIVEIRA LOPES 1076984363...", "email": "diretoria@sigmatreinamentos.com.br", "tel": "(31) 98972-0414", "seg": "Cursos online" },
+  { "nome": "COMPLETA SOLUCOES WEB LTDA", "email": "thiago@completaweb.com.br", "tel": "(47) 9990-6871", "seg": "Desenvolve soluções" },
+  { "nome": "CLAUDIO MEIRA ANTONIO 32450092838", "email": "upcarreiraclaudio@gmail.com", "tel": "(98) 5560-0271", "seg": "Vender nossos Cursos" },
+  { "nome": "NALDINE IVA DOS SANTOS - ME", "email": "Inc.treinamentos@outlook.com", "tel": "(11) 94785-8750", "seg": "Cursos de desenvolvimento pessoal" },
+  { "nome": "MIGUEL DE OLIVEIRA MOREIRA 04482931...", "email": "migoliveira18@gmail.com", "tel": "(86) 9445-2692", "seg": "Ramo de confeitaria" },
+  { "nome": "FELIPE RIBEIRO ME", "email": "agencia.leeds@yahoo.com", "tel": "(35) 99875-9876", "seg": "Agência de Marketing" },
+  { "nome": "JULIO CESAR PAULISTA MULATI ME", "email": "juliomulati@gmail.com", "tel": "(11) 8921-9471", "seg": "Agência de Marketing" },
+  { "nome": "COLETIVA WEB MARKETING DIGITAL", "email": "nice@coletivaweb.com.br", "tel": "(11) 95300-5315", "seg": "Leads e consultoria" },
+  { "nome": "SUPRIMENTES", "email": "leonardo@suprimentes.com.br", "tel": "(13) 97416-3526", "seg": "Universidade corporativa" },
+  { "nome": "VERSA TREINAMENTOS LTDA.", "email": "suely@versa.vc", "tel": "(51) 999414162", "seg": "Treinamentos" },
+  { "nome": "ONUKI CONSULTORIA E INSTRUTORIA SS ...", "email": "joaobastos@onukisan.com.br", "tel": "(82) 98401-0030", "seg": "Terapias Integrativas e Sistêmicas" },
+  { "nome": "NEXT SOLUCOES INTELIGENTES LTDA", "email": "relacionamento@nextsi.com.br", "tel": "(14) 98102-8702", "seg": "BPM (Processos), ERP e Aplicativos" },
+  { "nome": "CESAR SOUSA MIRANDA", "email": "cloudlive@cloudlive.com.br", "tel": "(11) 96381-6389", "seg": "Cloud Computing" },
+  { "nome": "AGENCIA UPDO LTDA", "email": "contato@updo.com.br", "tel": "(41) 98879-7301", "seg": "Agência de Marketing" },
+  { "nome": "FELIPE JOSE VILHENA DA ROCHA", "email": "eadexpert@gmail.com", "tel": "(21) 99832-4283", "seg": "Suporte especializado em EAD" },
+  { "nome": "GRUPPOW COMERCIO E TECNOLOGIA DROOM", "email": "dg@gruppow.com.br", "tel": "(21) 99302-6303", "seg": "Material gráfico" },
+  { "nome": "GR8MIDIA MARKETING E GESTAO EMPRESA...", "email": "mburgos@gr8midia.com", "tel": "(13) 99721-7975", "seg": "Agência de Marketing" },
+  { "nome": "HADD REPRESENTACOES COMERCIAIS LTDA", "email": "higino@centraldeecommerce.com.br", "tel": "(16) 99154-7007", "seg": "Especializados em internet" },
+  { "nome": "WB SERVICOS TECNOLOGICOS EIRELI - M...", "email": "wb@wbweb.com.br", "tel": "(63) 3215-4264", "seg": "Agência de Marketing" },
+  { "nome": "IDEA SHAKE INTERNET LTDA", "email": "fabio@ideashake.com.br", "tel": "(21) 98880-9357", "seg": "Agência de Marketing" },
+  { "nome": "LAHAR DIGITAL LTDA - ME", "email": "financeiro@lahar.com.br", "tel": "(14) 3010-3330", "seg": "Agência de Marketing" },
+  { "nome": "EAD PLATAFORMA TECNOLOGIA DA INFORM...", "email": "contato@eadplataforma.com", "tel": "", "seg": "Tecnologia e EAD" }
+];
+
+// Lógica de Categorização Unificada de Nichos
+function getCategoryGroup(seg) {
+  const s = (seg || '').toLowerCase();
+  if (s.includes('mkt') || s.includes('market') || s.includes('propaganda') || s.includes('publicidade') || s.includes('mídia') || s.includes('ads') || s.includes('tráfego') || s.includes('lançamento')) {
+    return "AGENCIA";
+  }
+  if (s.includes('ti') || s.includes('soft') || s.includes('siste') || s.includes('desenvol') || s.includes('tecnol') || s.includes('informát') || s.includes('app')) {
+    return "TECNOLOGIA";
+  }
+  if (s.includes('consult') || s.includes('mentor') || s.includes('assess') || s.includes('gestão') || s.includes('coach')) {
+    return "CONSULTORIA";
+  }
+  if (s.includes('curso') || s.includes('treina') || s.includes('educa') || s.includes('ensino') || s.includes('capacita') || s.includes('palestra')) {
+    return "EDUCACAO";
+  }
+  if (s.includes('conteú') || s.includes('art') || s.includes('design') || s.includes('áudio') || s.includes('vídeo') || s.includes('foto') || s.includes('gráfica')) {
+    return "CONTEUDO";
+  }
+  return "OUTROS";
+}
+
+const nameFilter = document.getElementById('nameFilter');
+const nicheFilter = document.getElementById('nicheFilter');
+const resultsList = document.getElementById('resultsList');
+const resultsCount = document.getElementById('resultsCount');
+
+function renderResults() {
+  const nameQuery = nameFilter.value.toLowerCase().trim();
+  const nicheQuery = nicheFilter.value;
+
+  const filtered = rawPartners.filter(item => {
+    const matchesName = item.nome.toLowerCase().includes(nameQuery);
+    const itemGroup = getCategoryGroup(item.seg);
+    const matchesNiche = (nicheQuery === "TODOS") || (itemGroup === nicheQuery);
+    return matchesName && matchesNiche;
+  });
+
+  resultsList.innerHTML = '';
+  resultsCount.textContent = `${filtered.length} parceiro(s) encontrado(s)`;
+
+  if (filtered.length === 0) {
+    resultsList.innerHTML = `<div class="empty-msg">Nenhum parceiro encontrado com os filtros selecionados.</div>`;
+    return;
+  }
+
+  filtered.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'partner-card';
+
+    const cleanPhone = p.tel ? p.tel.replace(/\D/g, '') : '';
+    const whatsappLink = cleanPhone ? `https://wa.me/55${cleanPhone}` : `mailto:${p.email}`;
+
+    card.innerHTML = `
+      <div class="partner-details">
+        <h3>${p.nome}</h3>
+        <p>E-mail: ${p.email}<br>Nicho: <span>${p.seg}</span></p>
+      </div>
+      <div class="partner-contact">
+        <span class="badge-active">● Ativo</span>
+        <a href="${whatsappLink}" target="_blank" class="contact-btn">${p.tel ? 'Falar no Whats' : 'Enviar E-mail'}</a>
+      </div>
+    `;
+    resultsList.appendChild(card);
+  });
+}
+
+nameFilter.addEventListener('input', renderResults);
+nicheFilter.addEventListener('change', renderResults);
+
+// Carregamento inicial
+renderResults();
+</script>
+
+</body>
+</html>
